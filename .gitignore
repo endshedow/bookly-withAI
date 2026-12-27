@@ -1,0 +1,14 @@
+data/
+collected/
+.runtime/
+.venv/
+.env
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+.env.*
+!.env.example
+backups/
+legacy-data/

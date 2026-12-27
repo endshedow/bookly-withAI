@@ -1,0 +1,90 @@
+name: litora
+x-app: &app
+  image: litora-app:010
+  build: .
+  env_file: .env
+  environment:
+    DEBUG: "0"
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/1
+    REDIS_URL: redis://redis:6379/0
+    TRUST_PROXY: "1"
+  volumes:
+    - media:/app/data
+    - assets:/app/collected
+  init: true
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-litora}
+      POSTGRES_USER: ${DB_USER:-litora}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run bash litora.sh init local or server first}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes: [queue:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  init:
+    <<: *app
+    command: ["sh", "deploy/init.sh"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  backend:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz/', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+  celery-worker:
+    <<: *app
+    restart: unless-stopped
+    command: celery -A server.celery:app worker -l info --concurrency=2 -Q celery,tts,translation
+    stop_grace_period: 60s
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+  celery-beat:
+    <<: *app
+    restart: unless-stopped
+    command: celery -A server.celery:app beat -l info --schedule=/app/data/beat
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+  nginx:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:${HTTP_PORT:-8765}:80"]
+    environment:
+      PUBLIC_SCHEME: ${PUBLIC_SCHEME:-http}
+    volumes:
+      - ./nginx/litora.conf:/etc/nginx/templates/default.conf.template:ro
+      - assets:/srv/static:ro
+    depends_on:
+      backend: {condition: service_healthy}
+volumes:
+  database:
+  media:
+  queue:
+  assets:

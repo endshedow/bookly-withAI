@@ -1,0 +1,20 @@
+# For an EXISTING host Nginx: merge into its configuration, do not replace other sites.
+# First provision a certificate using the server's existing ACME tooling.
+server {
+    listen 80;
+    server_name student8.softclub.tj;
+    location / { return 301 https://$host$request_uri; }
+}
+server {
+    listen 443 ssl;
+    server_name student8.softclub.tj;
+    ssl_certificate /etc/letsencrypt/live/student8.softclub.tj/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/student8.softclub.tj/privkey.pem;
+    client_max_body_size 51m;
+    location / {
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 240s;
+        proxy_pass http://127.0.0.1:8765;
+    }
+}

@@ -1,0 +1,19 @@
+name: Litora checks
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci && npm run typecheck && npm run test:ui && npm run build
+        working-directory: frontend
+      - run: python run.py check
+      - run: python run.py makemigrations --check --dry-run
+      - run: python run.py test shelf
+
+      - run: npx playwright install --with-deps chromium && npm run test:e2e
+        working-directory: frontend

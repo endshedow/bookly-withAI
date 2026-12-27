@@ -1,0 +1,4 @@
+student8.softclub.tj {
+    encode zstd gzip
+    reverse_proxy nginx:80
+}
