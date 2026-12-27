@@ -13,6 +13,7 @@ jobs:
         working-directory: frontend
       - run: python run.py check
       - run: python run.py makemigrations --check --dry-run
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python run.py test shelf
 
       - run: npx playwright install --with-deps chromium && npm run test:e2e
