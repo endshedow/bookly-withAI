@@ -15,13 +15,13 @@ test("facts append new batches, preserve cards on errors, show exhaustion and re
   await page.goto("/#/discover");
   await expect(page.locator(".fact-card h2")).toHaveText("Статья 1-0");
   await page.getByRole("button", { name: "Следующий факт" }).click();
-  await page.getByRole("button", { name: "Загрузить ещё" }).click();
+  await page.getByRole("button", { name: "Показать ещё" }).click();
   await expect(page.locator(".fact-card h2")).toHaveText("Статья 2-0");
   await page.getByRole("button", { name: "Следующий факт" }).click();
-  await page.getByRole("button", { name: "Загрузить ещё" }).click();
+  await page.getByRole("button", { name: "Показать ещё" }).click();
   await expect(page.getByRole("alert")).toHaveText("Test provider unavailable");
   await expect(page.locator(".fact-card h2")).toHaveText("Статья 2-1");
-  await page.getByRole("button", { name: "Загрузить ещё" }).click();
+  await page.getByRole("button", { name: "Показать ещё" }).click();
   await page.getByRole("button", { name: "Начать заново с повторами" }).click();
   await expect(page.locator(".fact-card h2")).toHaveText("Повтор 5-0");
   await page.setViewportSize({ width: 390, height: 844 });
